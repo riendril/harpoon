@@ -24,6 +24,28 @@ local function determine_length(arr, previous_length)
     return idx
 end
 
+local function _find_file_index_normalized(items, length, file_path)
+    if not items or #items == 0 or not file_path or file_path == "" then
+        return nil
+    end
+
+    local normalized_search_path = utils.normalize_path(file_path)
+    if normalized_search_path == "" then
+        return nil
+    end
+
+    for i = 1, length do
+        local item = items[i]
+        if item and item.value and item.value ~= "" then
+            local normalized_item_path = utils.normalize_path(item.value)
+            if normalized_item_path == normalized_search_path then
+                return i
+            end
+        end
+    end
+    return nil
+end
+
 --- @class HarpoonNavOptions
 --- @field ui_nav_wrap? boolean
 

@@ -120,6 +120,11 @@ function Harpoon:smart_assign(name, target_index)
     list:smart_assign(target_index)
 end
 
+function Harpoon:toggle(name)
+    local list = self:list(name)
+    list:toggle()
+end
+
 --luacheck: ignore 212/self
 function Harpoon:info()
     return {
