@@ -220,6 +220,111 @@ function HarpoonList:remove_at(index)
     return self
 end
 
+function HarpoonList:remove_duplicates()
+    if not self.items or #self.items <= 1 then
+        return
+    end
+
+    local paths_seen = {}
+    local to_remove = {}
+
+    for i, item in ipairs(self.items) do
+        if item and item.value and item.value ~= "" then
+            local normalized_path = utils.normalize_path(item.value)
+            if paths_seen[normalized_path] then
+                table.insert(to_remove, i)
+            else
+                paths_seen[normalized_path] = i
+            end
+        end
+    end
+
+    if #to_remove > 0 then
+        local new_items = {}
+        for i, item in ipairs(self.items) do
+            local should_remove = false
+            for _, remove_idx in ipairs(to_remove) do
+                if i == remove_idx then
+                    should_remove = true
+                    break
+                end
+            end
+            if not should_remove then
+                table.insert(new_items, vim.deepcopy(item))
+            end
+        end
+
+        self:clear()
+        for _, item in ipairs(new_items) do
+            self:add(item)
+        end
+    end
+end
+
+function HarpoonList:smart_assign(target_index, item)
+    self:remove_duplicates()
+
+    item = item or self.config.create_list_item(self.config)
+    local current_file = item.value
+
+    local new_items = {}
+    for _, i in ipairs(self.items) do
+        table.insert(new_items, vim.deepcopy(i))
+    end
+
+    local current_file_index = index_of(new_items, #new_items, item, self.config)
+
+    local target_exists = target_index <= #new_items and new_items[target_index] ~= nil
+
+    if current_file_index == -1 then
+        -- not in list
+        if not target_exists then
+            while #new_items < target_index - 1 do
+                table.insert(new_items, { value = "", context = { row = 1, col = 0 } }) -- placeholder
+            end
+            table.insert(new_items, item)
+        else
+            local replaced_file = new_items[target_index]
+            new_items[target_index] = item
+            if replaced_file and replaced_file.value ~= "" and utils.normalize_path(replaced_file.value) ~= utils.normalize_path(current_file) then
+                table.insert(new_items, replaced_file)
+            end
+        end
+    else
+        -- in list
+        if current_file_index == target_index then
+            -- do nothing
+            return
+        else
+            if target_exists then
+                -- swap
+                local target_file = new_items[target_index]
+                new_items[target_index] = item
+                new_items[current_file_index] = target_file
+            else
+                -- move
+                while #new_items < target_index - 1 do
+                    table.insert(new_items, { value = "", context = { row = 1, col = 0 } }) -- placeholder
+                end
+                table.insert(new_items, item)
+                table.remove(new_items, current_file_index)
+            end
+        end
+    end
+
+    local final_items = {}
+    for _, i in ipairs(new_items) do
+        if i and i.value and i.value ~= "" then
+            table.insert(final_items, i)
+        end
+    end
+
+    self:clear()
+    for _, i in ipairs(final_items) do
+        self:add(i)
+    end
+end
+
 function HarpoonList:get(index)
     return self.items[index]
 end

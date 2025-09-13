@@ -110,6 +110,16 @@ function Harpoon:sync()
     self.data:sync()
 end
 
+function Harpoon:remove_duplicates(name)
+    local list = self:list(name)
+    list:remove_duplicates()
+end
+
+function Harpoon:smart_assign(name, target_index)
+    local list = self:list(name)
+    list:smart_assign(target_index)
+end
+
 --luacheck: ignore 212/self
 function Harpoon:info()
     return {
